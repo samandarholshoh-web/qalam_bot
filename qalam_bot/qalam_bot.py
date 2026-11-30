@@ -41,7 +41,13 @@ try:
 except ValueError:
   ADMIN_ID = 9271026986
 
-TOTP_SECRET = os.getenv("TOTP_SECRET", "").strip()
+TOTP_SECRET = (
+    os.getenv("TOTP_SECRET", "")
+    .strip()
+    .strip("\"'")
+    .replace(" ", "")
+    .upper()
+)
 CLICK_CARD = os.getenv("CLICK_CARD", "9860 0801 1915 0045").strip()
 CARD_HOLDER = os.getenv("CARD_HOLDER", "QALAM XIZMATI").strip()
 DB_PATH = os.getenv(
@@ -89,6 +95,10 @@ def _cleanup_used_totp(current_step: int) -> None:
 
 def verify_totp_code(code: str) -> bool:
   if not TOTP_SECRET:
+    logger.error(
+        "TOTP_SECRET muhit o'zgaruvchisi bo'sh! Hosting sozlamalarini"
+        " tekshiring."
+    )
     return False
   cleaned = code.strip().replace(" ", "")
   if not (cleaned.isdigit() and len(cleaned) == 6):
@@ -103,11 +113,13 @@ def verify_totp_code(code: str) -> bool:
         cleaned,
         step - 1,
     ) in _USED_TOTP_CODES:
+      logger.warning("Bu TOTP kodi allaqachon ishlatilgan.")
       return False
 
-    if totp.verify(cleaned, for_time=now, valid_window=1):
+    if totp.verify(cleaned, for_time=now, valid_window=2):
       _USED_TOTP_CODES.add((cleaned, step))
       return True
+    logger.warning("Kiritilgan TOTP kod mos kelmadi.")
     return False
   except Exception as exc:
     logger.warning("TOTP tekshiruvida xatolik: %s", exc)
