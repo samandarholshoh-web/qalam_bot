@@ -6,6 +6,7 @@ import os
 import sqlite3
 import time
 from typing import Any, Dict, List, Optional, Set, Tuple
+from urllib.parse import urlparse
 
 from aiogram import Bot, Dispatcher, F, types
 from aiogram.client.default import DefaultBotProperties
@@ -53,9 +54,16 @@ TOTP_SECRET = (
 CLICK_CARD = os.getenv("CLICK_CARD", "9860 0801 1915 0045").strip()
 CARD_HOLDER = os.getenv("CARD_HOLDER", "QALAM XIZMATI").strip()
 CLICK_URL = os.getenv("CLICK_URL", "").strip()
-PROJECT_1USD_UZS = int(
-    (os.getenv("PROJECT_1USD_UZS") or "13000").strip().replace(" ", "")
-)
+
+try:
+  PROJECT_1USD_UZS = int(
+      (os.getenv("PROJECT_1USD_UZS") or "13000")
+      .strip()
+      .replace(" ", "")
+      .replace("_", "")
+  )
+except ValueError:
+  PROJECT_1USD_UZS = 13000
 
 DB_PATH = os.getenv(
     "DB_PATH", "/data/bot_data.db" if os.path.isdir("/data") else "bot_data.db"
@@ -266,5 +274,11 @@ def get_bot_stats() -> Tuple[int, int, int, int]:
   )
 
 
-def _is_valid_https_url(url: str) -> bool
- 
+def _is_valid_https_url(url: str) -> bool:
+  if not url:
+    return False
+  try:
+    parsed = urlparse(url.strip())
+    return parsed.scheme == "https" and bool(parsed.netloc)
+  except Exception:
+    return False
